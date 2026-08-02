@@ -1,0 +1,159 @@
+-- [[ CAMERA FIXER MENU FOR DELTA EXECUTOR ]] --
+
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "📷 Camera Fixer & Controller",
+   LoadingTitle = "Đang tải Camera Script...",
+   LoadingSubtitle = "Delta Executor Compatible",
+   ConfigurationSaving = {
+      Enabled = false,
+   },
+   Discord = {
+      Enabled = false,
+   },
+   KeySystem = false
+})
+
+local Tab = Window:CreateTab("Sửa Lỗi Camera", 4483362458) -- Icon Camera
+
+-- Variables
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+local AutoFixConnection = nil
+
+-- Core Functions
+local function GetHumanoid()
+    local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    return char:FindFirstChildOfClass("Humanoid")
+end
+
+local function FixCameraAll()
+    local cam = Workspace.CurrentCamera
+    local hum = GetHumanoid()
+    
+    if cam then
+        -- 1. Reset Camera Type về mặc định nhân vật
+        cam.CameraType = Enum.CameraType.Custom
+        if hum then
+            cam.CameraSubject = hum
+        end
+        
+        -- 2. Unlock Khoảng cách Thu/Phóng (Zoom)
+        LocalPlayer.CameraMinZoomDistance = 0.5
+        LocalPlayer.CameraMaxZoomDistance = 400
+        
+        -- 3. Khôi phục chế độ xoay / vuốt cho Cảm ứng & Máy tính
+        LocalPlayer.DevCameraOcclusionMode = Enum.DevCameraOcclusionMode.Zoom
+        LocalPlayer.CameraMode = Enum.CameraMode.Classic
+        
+        if UserInputService.TouchEnabled then
+            LocalPlayer.DevTouchCameraMode = Enum.DevTouchCameraMode.UserChoice
+        end
+        if UserInputService.MouseEnabled then
+            LocalPlayer.DevComputerCameraMode = Enum.DevComputerCameraMode.UserChoice
+        end
+        
+        -- 4. Reset Field of View (FOV)
+        cam.FieldOfView = 70
+    end
+end
+
+-- UI Controls
+Tab:CreateButton({
+   Name = "🛠️ Sửa Lỗi Ngay (Force Reset Cam)",
+   Callback = function()
+       FixCameraAll()
+       Rayfield:Notify({
+          Title = "Thành công",
+          Content = "Đã khôi phục cài đặt Camera mặc định!",
+          Duration = 3,
+          Image = 4483362458,
+       })
+   end,
+})
+
+Tab:CreateToggle({
+   Name = "🔄 Chống Map Tự Khóa Cam (Auto Loop Fix)",
+   CurrentValue = false,
+   Flag = "AutoFixToggle",
+   Callback = function(Value)
+       if Value then
+           AutoFixConnection = RunService.RenderStepped:Connect(function()
+               local cam = Workspace.CurrentCamera
+               local hum = GetHumanoid()
+               if cam and cam.CameraType ~= Enum.CameraType.Custom then
+                   cam.CameraType = Enum.CameraType.Custom
+                   if hum then cam.CameraSubject = hum end
+               end
+           end)
+           Rayfield:Notify({
+              Title = "Đã bật Chống Khóa Cam",
+              Content = "Camera sẽ luôn giữ ở trạng thái Custom.",
+              Duration = 3,
+           })
+       else
+           if AutoFixConnection then
+               AutoFixConnection:Disconnect()
+               AutoFixConnection = nil
+           end
+       end
+   end,
+})
+
+Tab:CreateSection("Tùy Chỉnh Khoảng Cách Zoom")
+
+Tab:CreateSlider({
+   Name = "Khoảng cách Zoom Tối Đa",
+   Range = {10, 1000},
+   Increment = 10,
+   Suffix = " Studs",
+   CurrentValue = 128,
+   Flag = "MaxZoomSlider",
+   Callback = function(Value)
+       LocalPlayer.CameraMaxZoomDistance = Value
+   end,
+})
+
+Tab:CreateSlider({
+   Name = "Góc Nhìn FOV",
+   Range = {30, 120},
+   Increment = 1,
+   Suffix = "°",
+   CurrentValue = 70,
+   Flag = "FOVSlider",
+   Callback = function(Value)
+       if Workspace.CurrentCamera then
+           Workspace.CurrentCamera.FieldOfView = Value
+       end
+   end,
+})
+
+Tab:CreateSection("Chế Đồ Camera Khác")
+
+Tab:CreateDropdown({
+   Name = "Đổi Kiểu Camera",
+   Options = {"Custom (Mặc định)", "Scriptable (Cố định)", "Track (Đi theo)", "Attach (Gắn vào)"},
+   CurrentOption = {"Custom (Mặc định)"},
+   MultipleOptions = false,
+   Flag = "CamTypeDropdown",
+   Callback = function(Option)
+       local cam = Workspace.CurrentCamera
+       if not cam then return end
+       
+       local choice = Option[1] or Option
+       if choice == "Custom (Mặc định)" then
+           cam.CameraType = Enum.CameraType.Custom
+       elseif choice == "Scriptable (Cố định)" then
+           cam.CameraType = Enum.CameraType.Scriptable
+       elseif choice == "Track (Đi theo)" then
+           cam.CameraType = Enum.CameraType.Track
+       elseif choice == "Attach (Gắn vào)" then
+           cam.CameraType = Enum.CameraType.Attach
+       end
+   end,
+})
